@@ -44,7 +44,7 @@ if not did.text:
   raise TypeError(no_did_msg)
     
 try:
-    did = UUID(json.loads(did.text)["id"])
+    did = UUID(json.loads(did.text)["userId"])
     db_dep.app_logger.info("Preparing to upload assets")
     for system in os.listdir(base_dir):
         system_name = "_".join(system.split("_")[1:])
