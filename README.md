@@ -1,54 +1,7 @@
-# rts-database-microservice (FastAPI)
+# rts-database-microservice
 
-FastAPI microservice for storing and retrieving user images in MongoDB. Runs alongside the authentication service and MongoDB via docker-compose in `rah-th-server`.
+FastAPI image service for RAH-TH. See [the server README](../rah-th-server/README.md) for the complete stack, local seed, checks, and security and migration limitations.
 
-## Prerequisites
+Set `MONGODB_URI`, `DB_NAME`, and `AUTH_SERVICE_URL`; run `uvicorn src.main:app`. `/health/live` and `/health/ready` expose liveness and MongoDB readiness. `GET /image` takes `user_id`, `system_name`, `prop_type`, and `position`. Public images are readable anonymously; private images are readable only by their owner using a bearer token. `POST /image` is a multipart upload with `image`, `system_name`, `prop_type`, `position`, and optional `visibility` (`private` by default). It takes the owner from the validated token, never from the request body. JPEG and PNG are accepted up to 5 MiB. Keep the service private and impose request-size and rate limits at the edge in any deployment.
 
-- Python 3.10+
-- pip or pipenv
-- MongoDB (local or via docker-compose)
-
-## Environment
-
-Create a `.env` file with values referenced by the service (examples):
-
-- `MONGODB_URI=mongodb://user:pass@localhost:27017/dbname`
-- `RAH_TH_SIGHT=http://localhost:3000`
-- `USER_URI=http://localhost:3000`
-- `CSRF_URI=http://localhost:3000`
-
-Ensure these map to your frontend and compose network settings.
-
-## Install and Run (local)
-
-Using pipenv:
-
-```
-pipenv install --dev
-pipenv shell
-uvicorn --factory src.main:main --reload
-```
-
-Using pip:
-
-```
-python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
-pip install -r requirements.txt
-uvicorn --factory src.main:main --reload
-```
-
-Note: The app is created by a factory function `main()` that returns a FastAPI instance. Use `uvicorn --factory src.main:main` to run it.
-
-## Healthcheck
-
-Expose a simple health endpoint (e.g., `/healthz`) and use it in docker-compose for readiness/liveness.
-
-## Docker/Compose
-
-This service is referenced in `rah-th-server/docker-compose.yml` as `database-ms` and exposed on port 8000. Variables are loaded from `rah-th-server/rah-th.env` in compose.
-
-## Notes
-
-- Validate environment at startup (Pydantic Settings recommended).
-- Use connection pooling and retry for MongoDB.
+Use the hash-locked requirements and `python -m pytest -q` for unit checks. New images use a MongoDB collection, not the legacy GridFS schema; existing data requires a deliberate migration.
