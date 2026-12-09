@@ -1,35 +1,32 @@
-import logging
 import os
-from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException
-from pymongo import MongoClient, ASCENDING
-from pymongo.errors import PyMongoError
-from .routes.images import image_router
+from fastapi import FastAPI
+from dotenv import load_dotenv
+from fastapi.middleware.cors import CORSMiddleware
+from .routes.images import image_router as ImageRouter
+from .bootstrahpper.bootstrapper import *
 
-logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"), format="%(asctime)s %(levelname)s %(name)s %(message)s")
-logger = logging.getLogger("images")
+def main():
+    load_dotenv()
+    app = FastAPI()
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    client = MongoClient(os.environ["MONGODB_URI"], serverSelectionTimeoutMS=3000)
-    app.state.mongo = client
-    app.state.images = client[os.getenv("DB_NAME", "rah_images")]["images"]
-    app.state.images.create_index([("owner", ASCENDING), ("system_name", ASCENDING), ("prop_type", ASCENDING), ("position", ASCENDING)], unique=True)
-    yield
-    client.close()
+    origins = [
+        os.getenv("RAH_TH_SIGHT"),
+        os.getenv("USER_URI"),
+        os.getenv("CSRF_URI"),
+    ]
 
-app = FastAPI(lifespan=lifespan)
-app.include_router(image_router)
+    #Restrict in PRD
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    app.include_router(ImageRouter)
+    return app
 
-@app.get("/health/live")
-def live():
-    return {"status": "ok"}
 
-@app.get("/health/ready")
-def ready():
-    try:
-        app.state.mongo.admin.command("ping")
-    except PyMongoError:
-        raise HTTPException(status_code=503, detail="Database unavailable")
-    return {"status": "ok"}
+if __name__ == "__main__":
+    main()

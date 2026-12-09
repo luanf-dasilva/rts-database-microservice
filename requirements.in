@@ -1,6 +1,0 @@
-fastapi>=0.162.5,<0.163
-uvicorn[standard]>=0.40,<1
-pymongo>=4.16,<5
-httpx>=0.28,<1
-pillow>=13,<14
-python-multipart>=0.0.22,<1

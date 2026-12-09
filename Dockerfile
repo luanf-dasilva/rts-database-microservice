@@ -1,8 +1,7 @@
-FROM python:3.12-slim
+FROM python:3.13-slim
 WORKDIR /app
-COPY requirements.txt .
-RUN pip install --no-cache-dir --require-hashes -r requirements.txt && useradd --system --no-create-home app
-COPY src ./src
-USER app
+COPY requirements.txt /app/ 
+RUN pip install -r requirements.txt 
+COPY src/ /app/src/
 EXPOSE 8000
-CMD ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+CMD ["uvicorn", "src.main:main", "--host", "0.0.0.0", "--port", "8000"]
